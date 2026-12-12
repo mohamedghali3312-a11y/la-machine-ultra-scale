@@ -22,11 +22,16 @@ jobs:
           ./elan-init -y --default-toolchain "$TOOLCHAIN"
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
 
-      - name: Compile and Run Universal V_n & Hyper-Scale C99/OpenMP Kernels
+      - name: Compile and Run Meissel-Lehmer 10^13 & Universal V_n Kernels
         run: |
           gcc -O3 -Wall -Wextra -fopenmp src/universal_vn_sieve.c -o universal_vn
           ./universal_vn
 
+          gcc -O3 -Wall -Wextra -fopenmp src/meissel_lehmer_1e13_cert.c -o meissel_1e13 -lm
+          ./meissel_1e13
+
+      - name: Compile and Run Hyper-Scale C99/OpenMP Kernels
+        run: |
           gcc -O3 -Wall -Wextra -fopenmp src/primorial_v7_32768bit_bench.c -o bench_v7_32k
           ./bench_v7_32k
 
@@ -37,6 +42,4 @@ jobs:
           ./goldbach_5e9
 
       - name: Formally Verify Universal Theory & All Generated Lean 4 Certificates
-           gcc -O3 -Wall -Wextra -fopenmp src/meissel_lehmer_1e13_cert.c -o meissel_1e13 -lm
-         ./meissel_1e13
         run: lake build
