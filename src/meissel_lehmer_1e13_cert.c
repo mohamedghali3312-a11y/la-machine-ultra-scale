@@ -4,7 +4,7 @@
 #include <math.h>
 #include <omp.h>
 
-/* Crible de base jusqu'a MAX_SIEVE = 50 000 000 (> (10^13)^(2/3) = 46 415 888) */
+/* Crible de base jusqu'a MAX_SIEVE = 50 000 000 */
 #define MAX_SIEVE 50000000
 
 static uint32_t* primes = NULL;
@@ -33,9 +33,9 @@ static void init_sieve(void) {
     free(is_comp);
 }
 
-/* Allocation dynamique sur le tas pour la table de memoisation phi(x, a) */
+/* Table de memoisation dynamique pour phi(x, a) */
 #define PHI_MAX_X 100000
-#define PHI_MAX_A 100
+#define PHI_MAX_A 150
 static int64_t* phi_cache = NULL;
 
 static inline int64_t get_phi_cache(int x, int a) {
@@ -64,7 +64,7 @@ static int64_t phi(int64_t x, int64_t a) {
     if (a == 0) return x;
     if (a == 1) return (x + 1) >> 1;
     if (x <= PHI_MAX_X && a <= PHI_MAX_A) return get_phi_cache((int)x, (int)a);
-    if (x < (int64_t)primes[a] * (int64_t)primes[a] && x <= MAX_SIEVE) {
+    if (x <= MAX_SIEVE && x < (int64_t)primes[a] * (int64_t)primes[a]) {
         int64_t res = (int64_t)pi_table[x] - a + 1;
         return (res > 0) ? res : 1;
     }
@@ -75,18 +75,19 @@ static int64_t phi(int64_t x, int64_t a) {
 static int64_t meissel_lehmer_pi(int64_t x) {
     if (x <= MAX_SIEVE) return (int64_t)pi_table[x];
 
-    int64_t x_1_4 = (int64_t)pow((double)x, 0.25);
     int64_t x_1_2 = (int64_t)sqrt((double)x);
     int64_t x_1_3 = (int64_t)cbrt((double)x);
 
-    while ((x_1_4 + 1) * (x_1_4 + 1) * (x_1_4 + 1) * (x_1_4 + 1) <= x) x_1_4++;
-    while (x_1_4 * x_1_4 * x_1_4 * x_1_4 > x) x_1_4--;
     while ((x_1_2 + 1) * (x_1_2 + 1) <= x) x_1_2++;
     while (x_1_2 * x_1_2 > x) x_1_2--;
     while ((x_1_3 + 1) * (x_1_3 + 1) * (x_1_3 + 1) <= x) x_1_3++;
     while (x_1_3 * x_1_3 * x_1_3 > x) x_1_3--;
 
-    int64_t a = pi_table[x_1_4];
+    /* Garantit que w = x / primes[i] <= MAX_SIEVE pour tout i > a (zero depassement) */
+    int64_t min_p_a = x / MAX_SIEVE + 1;
+    int64_t bound_a = (x_1_3 > min_p_a) ? x_1_3 : min_p_a;
+
+    int64_t a = pi_table[bound_a];
     int64_t b = pi_table[x_1_2];
     int64_t c = pi_table[x_1_3];
 
