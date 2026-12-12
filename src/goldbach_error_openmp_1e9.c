@@ -92,7 +92,8 @@ int main(void) {
 
         double ln_N = log((double)N);
         double S_N = hardy_littlewood_singular_series(N);
-        double g_hl = S_N * ((double)N / (ln_N * ln_N));
+        /* Facteur 0.5 car on compte les paires non ordonnees (p <= q) */
+        double g_hl = 0.5 * S_N * ((double)N / (ln_N * ln_N));
         double rel_err = fabs((double)count - g_hl) / g_hl;
 
         if (count == 0 || rel_err >= 0.15) all_ok = 0;
