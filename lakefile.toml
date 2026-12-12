@@ -1,12 +1,12 @@
 name = "LaMachineUltraScale"
-version = "0.2.0"
-defaultTargets = ["PrimorialV6Cert", "RobinTower1e8Cert", "GoldbachErrorCert"]
+version = "0.3.0"
+defaultTargets = ["PrimorialV7Cert", "RobinStaircase5e8Cert", "GoldbachErrorCert"]
 
 [[lean_lib]]
-name = "PrimorialV6Cert"
+name = "PrimorialV7Cert"
 
 [[lean_lib]]
-name = "RobinTower1e8Cert"
+name = "RobinStaircase5e8Cert"
 
 [[lean_lib]]
 name = "GoldbachErrorCert"
