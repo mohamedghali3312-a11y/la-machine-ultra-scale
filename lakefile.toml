@@ -1,0 +1,12 @@
+name = "LaMachineUltraScale"
+version = "0.1.0"
+defaultTargets = ["PrimorialV5Cert", "RobinTower1e6Cert", "GoldbachErrorCert"]
+
+[[lean_lib]]
+name = "PrimorialV5Cert"
+
+[[lean_lib]]
+name = "RobinTower1e6Cert"
+
+[[lean_lib]]
+name = "GoldbachErrorCert"
