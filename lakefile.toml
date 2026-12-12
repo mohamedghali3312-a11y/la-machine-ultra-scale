@@ -1,9 +1,12 @@
 name = "LaMachineUltraScale"
-version = "0.5.0"
-defaultTargets = ["PrimorialVnGeneral", "PrimorialV7HyperCert", "RobinStaircase2e9Cert", "GoldbachHyper5e9Cert"]
+version = "0.6.0"
+defaultTargets = ["PrimorialVnGeneral", "MeisselLehmerCert", "PrimorialV7HyperCert", "RobinStaircase2e9Cert", "GoldbachHyper5e9Cert"]
 
 [[lean_lib]]
 name = "PrimorialVnGeneral"
+
+[[lean_lib]]
+name = "MeisselLehmerCert"
 
 [[lean_lib]]
 name = "PrimorialV7HyperCert"
