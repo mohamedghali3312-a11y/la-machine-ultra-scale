@@ -126,11 +126,14 @@ int main(void) {
     fprintf(f, "def V6 : Nat := 510510\n");
     fprintf(f, "def phiV6 : Nat := 92160\n");
     fprintf(f, "def W_7_21 : Nat := 19 * 23 * 29 * 31 * 37 * 41 * 43 * 47 * 53 * 59 * 61 * 67 * 71 * 73\n\n");
+    fprintf(f, "def checkMirrorLoop : Nat → Bool\n");
+    fprintf(f, "  | 0 => true\n");
+    fprintf(f, "  | n + 1 => (if Nat.gcd (n + 1) V6 == 1 then Nat.gcd (V6 - (n + 1)) V6 == 1 else true) && checkMirrorLoop n\n\n");
     fprintf(f, "theorem v6_primorial_identity :\n");
     fprintf(f, "    V6 = 2 * 3 * 5 * 7 * 11 * 13 * 17 ∧ Nat.gcd V6 W_7_21 = 1 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "theorem v6_mirror_symmetry_exhaustive :\n");
-    fprintf(f, "    ∀ r : Fin 510511, Nat.gcd r.val V6 = 1 → Nat.gcd (V6 - r.val) V6 = 1 := by\n");
+    fprintf(f, "    checkMirrorLoop V6 = true := by\n");
     fprintf(f, "  native_decide\n\n");
     fprintf(f, "end LaMachineV6\n");
     fclose(f);
