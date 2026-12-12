@@ -37,4 +37,7 @@ jobs:
           ./goldbach_5e9
 
       - name: Formally Verify Universal Theory & All Generated Lean 4 Certificates
+           gcc -O3 -Wall -Wextra -fopenmp src/meissel_lehmer_1e13_cert.c -o meissel_1e13 -lm
+       ./meissel_1e13
+
         run: lake build
