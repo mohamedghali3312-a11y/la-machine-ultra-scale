@@ -22,8 +22,11 @@ jobs:
           ./elan-init -y --default-toolchain "$TOOLCHAIN"
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
 
-      - name: Compile and Run All 3 Hyper-Scale C99/OpenMP Kernels
+      - name: Compile and Run Universal V_n & Hyper-Scale C99/OpenMP Kernels
         run: |
+          gcc -O3 -Wall -Wextra -fopenmp src/universal_vn_sieve.c -o universal_vn
+          ./universal_vn
+
           gcc -O3 -Wall -Wextra -fopenmp src/primorial_v7_32768bit_bench.c -o bench_v7_32k
           ./bench_v7_32k
 
@@ -33,5 +36,5 @@ jobs:
           gcc -O3 -Wall -Wextra -fopenmp src/goldbach_error_openmp_5e9.c -o goldbach_5e9 -lm
           ./goldbach_5e9
 
-      - name: Formally Verify All Generated Lean 4 Certificates
+      - name: Formally Verify Universal Theory & All Generated Lean 4 Certificates
         run: lake build
