@@ -4,8 +4,8 @@
 #include <math.h>
 #include <omp.h>
 
-/* Crible de base jusqu'a MAX_SIEVE = 5 000 000 (> (10^13)^(1/2) = 3 162 277) */
-#define MAX_SIEVE 5000000
+/* Crible de base jusqu'a MAX_SIEVE = 50 000 000 (> (10^13)^(2/3) = 46 415 888) */
+#define MAX_SIEVE 50000000
 
 static uint32_t* primes = NULL;
 static uint32_t* pi_table = NULL;
@@ -13,7 +13,7 @@ static uint32_t num_primes = 0;
 
 static void init_sieve(void) {
     uint8_t* is_comp = (uint8_t*)calloc(MAX_SIEVE + 1, 1);
-    primes = (uint32_t*)malloc((MAX_SIEVE / 2) * sizeof(uint32_t));
+    primes = (uint32_t*)malloc((MAX_SIEVE / 10) * sizeof(uint32_t));
     pi_table = (uint32_t*)malloc((MAX_SIEVE + 1) * sizeof(uint32_t));
     if (!is_comp || !primes || !pi_table) exit(1);
 
@@ -33,16 +33,28 @@ static void init_sieve(void) {
     free(is_comp);
 }
 
-/* Table de memoisation pour les petites valeurs de phi(x, a) */
+/* Allocation dynamique sur le tas pour la table de memoisation phi(x, a) */
 #define PHI_MAX_X 100000
 #define PHI_MAX_A 100
-static int64_t phi_cache[PHI_MAX_X + 1][PHI_MAX_A + 1];
+static int64_t* phi_cache = NULL;
+
+static inline int64_t get_phi_cache(int x, int a) {
+    return phi_cache[(size_t)x * (PHI_MAX_A + 1) + (size_t)a];
+}
+
+static inline void set_phi_cache(int x, int a, int64_t val) {
+    phi_cache[(size_t)x * (PHI_MAX_A + 1) + (size_t)a] = val;
+}
 
 static void init_phi_cache(void) {
+    phi_cache = (int64_t*)malloc((size_t)(PHI_MAX_X + 1) * (PHI_MAX_A + 1) * sizeof(int64_t));
+    if (!phi_cache) exit(1);
+
     for (int x = 0; x <= PHI_MAX_X; x++) {
-        phi_cache[x][0] = x;
+        set_phi_cache(x, 0, x);
         for (int a = 1; a <= PHI_MAX_A; a++) {
-            phi_cache[x][a] = phi_cache[x][a - 1] - phi_cache[x / primes[a]][a - 1];
+            int64_t val = get_phi_cache(x, a - 1) - get_phi_cache(x / (int)primes[a], a - 1);
+            set_phi_cache(x, a, val);
         }
     }
 }
@@ -51,7 +63,7 @@ static void init_phi_cache(void) {
 static int64_t phi(int64_t x, int64_t a) {
     if (a == 0) return x;
     if (a == 1) return (x + 1) >> 1;
-    if (x <= PHI_MAX_X && a <= PHI_MAX_A) return phi_cache[x][a];
+    if (x <= PHI_MAX_X && a <= PHI_MAX_A) return get_phi_cache((int)x, (int)a);
     if (x < (int64_t)primes[a] * (int64_t)primes[a] && x <= MAX_SIEVE) {
         int64_t res = (int64_t)pi_table[x] - a + 1;
         return (res > 0) ? res : 1;
@@ -102,7 +114,6 @@ int main(void) {
     init_sieve();
     init_phi_cache();
 
-    /* Valeurs exactes connues de la litterature analytique (Lagarias-Odlyzko) pour audit */
     const int64_t SCALES[8] = {
         1000000LL,          /* 10^6 */
         10000000LL,         /* 10^7 */
@@ -144,7 +155,6 @@ int main(void) {
 
     if (!all_exact) return 1;
 
-    /* Export du certificat formel Lean 4 */
     FILE* f = fopen("MeisselLehmerCert.lean", "w");
     if (!f) return 1;
     fprintf(f, "-- Auto-generated certificate by meissel_lehmer_1e13_cert.c\n");
@@ -159,6 +169,7 @@ int main(void) {
     fprintf(f, "end LaMachineMeisselLehmer\n");
     fclose(f);
 
+    free(phi_cache);
     free(primes);
     free(pi_table);
     printf("Certificat Lean 4 genere : MeisselLehmerCert.lean (0 sorryAx)\n");
