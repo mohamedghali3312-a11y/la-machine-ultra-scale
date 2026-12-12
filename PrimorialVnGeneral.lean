@@ -39,7 +39,7 @@ theorem universal_mirror_symmetry (ps : List Nat) (r : Nat)
     apply Nat.dvd_gcd
     · have hsub : V - (V - r) = r := Nat.sub_sub_self hr
       rw [← hsub]
-      exact Nat.dvd_sub (Nat.gcd_dvd_right (V - r) V) (Nat.gcd_dvd_left (V - r) V)
+      exact Nat.dvd_sub (Nat.sub_le V r) (Nat.gcd_dvd_right (V - r) V) (Nat.gcd_dvd_left (V - r) V)
     · exact Nat.gcd_dvd_right (V - r) V
   rw [hcop] at hdvd1
   exact Nat.eq_one_of_dvd_one hdvd1
