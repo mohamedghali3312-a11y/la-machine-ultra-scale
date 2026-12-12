@@ -22,13 +22,13 @@ jobs:
           ./elan-init -y --default-toolchain "$TOOLCHAIN"
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
 
-      - name: Compile and Run All 3 Extreme-Scale C99/OpenMP Kernels
+      - name: Compile and Run All 3 Record-Scale C99/OpenMP Kernels
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp src/primorial_v6_8192bit_bench.c -o bench_v6
-          ./bench_v6
+          gcc -O3 -Wall -Wextra -fopenmp src/primorial_v7_16384bit_bench.c -o bench_v7
+          ./bench_v7
 
-          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/robin_ca_tower_1e8_primes.c -o robin_ca_1e8 -lm
-          ./robin_ca_1e8
+          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/robin_staircase_5e8_primes.c -o robin_staircase_5e8 -lm
+          ./robin_staircase_5e8
 
           gcc -O3 -Wall -Wextra -fopenmp src/goldbach_error_openmp_1e9.c -o goldbach_1e9 -lm
           ./goldbach_1e9
