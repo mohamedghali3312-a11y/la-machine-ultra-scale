@@ -34,15 +34,15 @@ theorem universal_tower_coprime_lift (x p : Nat) (ps : List Nat)
 theorem universal_mirror_symmetry (ps : List Nat) (r : Nat)
     (hr : r ≤ primorial ps) (hcop : Nat.gcd r (primorial ps) = 1) :
     Nat.gcd (primorial ps - r) (primorial ps) = 1 := by
-  have h1 : Nat.gcd (primorial ps - r) (primorial ps) = Nat.gcd (primorial ps) (primorial ps - r) :=
-    Nat.gcd_comm _ _
-  rw [h1]
-  have h2 : Nat.gcd (primorial ps) (primorial ps - r) = Nat.gcd (primorial ps) r := by
-    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hr
-    have hsub : primorial ps - r = k := by omega
-    rw [hk, hsub, Nat.add_comm, Nat.gcd_add_self_left]
-  rw [h2, Nat.gcd_comm]
-  exact hcop
+  let V := primorial ps
+  have hdvd1 : Nat.gcd (V - r) V ∣ Nat.gcd r V := by
+    apply Nat.dvd_gcd
+    · have hsub : V - (V - r) = r := Nat.sub_sub_self hr
+      rw [← hsub]
+      exact Nat.dvd_sub (Nat.gcd_dvd_right (V - r) V) (Nat.gcd_dvd_left (V - r) V)
+    · exact Nat.gcd_dvd_right (V - r) V
+  rw [hcop] at hdvd1
+  exact Nat.eq_one_of_dvd_one hdvd1
 
 /-- 4. Concrete Instantiation Check for V_1 through V_8 -/
 def first8Primes : List Nat := [2, 3, 5, 7, 11, 13, 17, 19]
