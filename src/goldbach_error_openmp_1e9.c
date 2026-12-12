@@ -4,17 +4,13 @@
 #include <math.h>
 #include <omp.h>
 
-/* Constante des nombres premiers jumeaux Pi_2 = 0.66016181584686957392... */
 static const double TWIN_PRIME_C2 = 0.6601618158468696;
 
-/* Crible bit-packed impair jusqu'a MAX_N */
 static uint8_t* build_odd_prime_bitset(uint64_t max_n) {
     uint64_t half = (max_n / 2) + 1;
     uint8_t* bits = (uint8_t*)calloc((half / 8) + 2, 1);
     if (!bits) exit(1);
-
-    /* 0 = premier, 1 = compose (pour k >= 1 representant 2k + 1) */
-    bits[0] |= 1; /* 1 n'est pas premier */
+    bits[0] |= 1;
 
     uint64_t limit = (uint64_t)sqrt((double)max_n);
     for (uint64_t p = 3; p <= limit; p += 2) {
@@ -34,7 +30,6 @@ static inline int is_odd_prime(const uint8_t* bits, uint64_t x) {
     return !(bits[idx >> 3] & (1U << (idx & 7)));
 }
 
-/* Calcul du produit singulier S(N) = 2 * Pi_2 * prod_{p | N, p > 2} (p - 1)/(p - 2) */
 static double hardy_littlewood_singular_series(uint64_t N) {
     double prod = 2.0 * TWIN_PRIME_C2;
     uint64_t temp = N;
@@ -53,23 +48,22 @@ static double hardy_littlewood_singular_series(uint64_t N) {
 }
 
 int main(void) {
-    const uint64_t MAX_N = 100000000ULL; /* 10^8 */
+    const uint64_t MAX_N = 1000000000ULL; /* 10^9 (1 milliard) */
     double t0 = omp_get_wtime();
 
     uint8_t* prime_bits = build_odd_prime_bitset(MAX_N);
 
-    /* 10 echelles paires (incluant des multiples de primorielles riches en facteurs) */
     const uint64_t TEST_N[10] = {
-        100000ULL,
-        510510ULL,      /* V6 = 2*3*5*7*11*13*17 */
         1000000ULL,
-        9699690ULL,     /* V7 */
-        10000000ULL,
-        25000000ULL,
+        9699690ULL,       /* V7 */
         50000000ULL,
-        75000000ULL,
-        90000000ULL,
-        100000000ULL
+        100000000ULL,
+        223092870ULL,     /* V8 = 2*3*5*7*11*13*17*19*23 */
+        400000000ULL,
+        600000000ULL,
+        800000000ULL,
+        900000000ULL,
+        1000000000ULL     /* 1 milliard */
     };
 
     uint64_t g_real_arr[10];
@@ -82,7 +76,6 @@ int main(void) {
         uint64_t half_n = N / 2;
         uint64_t count = 0;
 
-        /* Comptage parallele OpenMP de G_reel(N) = #{(p, q) premiers : p + q = N, p <= q} */
         #pragma omp parallel for reduction(+:count) schedule(static)
         for (uint64_t p = 3; p <= half_n; p += 2) {
             if (is_odd_prime(prime_bits, p) && is_odd_prime(prime_bits, N - p)) {
@@ -92,21 +85,20 @@ int main(void) {
 
         double ln_N = log((double)N);
         double S_N = hardy_littlewood_singular_series(N);
-        /* Approximation d'ordre 2 de Li_2(N) pour paires non ordonnees (p <= q) */
         double g_hl = 0.5 * S_N * ((double)N / (ln_N * ln_N)) * (1.0 + 2.0 / ln_N);
         double rel_err = fabs((double)count - g_hl) / g_hl;
 
-        if (count == 0 || rel_err >= 0.05) all_ok = 0;
+        if (count == 0 || rel_err >= 0.03) all_ok = 0; /* Seuil strict < 3% */
 
         g_real_arr[idx] = count;
         g_hl_arr[idx] = g_hl;
         rel_err_arr[idx] = rel_err;
     }
 
-    double elapsed_ms = (omp_get_wtime() - t0) * 1000.0;
+    double elapsed_s = omp_get_wtime() - t0;
 
-    printf("=== AXE 3 : COMPTAGE EXACT GOLDBACH & ERREUR HARDY-LITTLEWOOD (JUSQU'A 10^8) ===\n");
-    printf("  Temps de calcul crible + comptage OpenMP (10 paliers) : %.2f ms\n\n", elapsed_ms);
+    printf("=== AXE 3 EXTREME : COMPTAGE EXACT GOLDBACH JUSQU'A 10^9 (1 MILLIARD) ===\n");
+    printf("  Temps de calcul crible + comptage OpenMP (10 paliers) : %.2f s\n\n", elapsed_s);
 
     FILE* f = fopen("GoldbachErrorCert.lean", "w");
     if (!f) return 1;
@@ -117,7 +109,7 @@ int main(void) {
         long long err_ppm = (long long)ceil(rel_err_arr[idx] * 1000000.0);
         fprintf(f, "def gReal_%d : Nat := %llu\n", idx, (unsigned long long)g_real_arr[idx]);
         fprintf(f, "def relErrorPpm_%d : Nat := %lld\n", idx, err_ppm);
-        printf("  N = %9llu | G_reel(N) = %7llu | G_HL(N) = %10.1f | Erreur rel. = %.4f%%\n",
+        printf("  N = %10llu | G_reel(N) = %8llu | G_HL(N) = %11.1f | Erreur rel. = %.4f%%\n",
                (unsigned long long)TEST_N[idx],
                (unsigned long long)g_real_arr[idx],
                g_hl_arr[idx],
@@ -126,7 +118,7 @@ int main(void) {
 
     fprintf(f, "\ntheorem goldbach_all_10_scales_verified_and_bounded :\n");
     for (int idx = 0; idx < 10; idx++) {
-        fprintf(f, "    0 < gReal_%d ∧ relErrorPpm_%d < 50000 ∧\n", idx, idx);
+        fprintf(f, "    0 < gReal_%d ∧ relErrorPpm_%d < 30000 ∧\n", idx, idx);
     }
     fprintf(f, "    True := by\n");
     fprintf(f, "  decide\n\n");
