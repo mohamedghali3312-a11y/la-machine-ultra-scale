@@ -35,12 +35,12 @@ theorem universal_mirror_symmetry (ps : List Nat) (r : Nat)
     (hr : r ≤ primorial ps) (hcop : Nat.gcd r (primorial ps) = 1) :
     Nat.gcd (primorial ps - r) (primorial ps) = 1 := by
   let V := primorial ps
-  have hdvd1 : Nat.gcd (V - r) V ∣ Nat.gcd r V := by
-    apply Nat.dvd_gcd
-    · have hsub : V - (V - r) = r := Nat.sub_sub_self hr
-      rw [← hsub]
-      exact Nat.dvd_sub (Nat.sub_le V r) (Nat.gcd_dvd_right (V - r) V) (Nat.gcd_dvd_left (V - r) V)
-    · exact Nat.gcd_dvd_right (V - r) V
+  have hdvd_r : Nat.gcd (V - r) V ∣ r := by
+    have h2 : Nat.gcd (V - r) V ∣ V - (V - r) :=
+      Nat.dvd_sub (Nat.sub_le V r) (Nat.gcd_dvd_right (V - r) V) (Nat.gcd_dvd_left (V - r) V)
+    rwa [Nat.sub_sub_self hr] at h2
+  have hdvd1 : Nat.gcd (V - r) V ∣ Nat.gcd r V :=
+    Nat.dvd_gcd hdvd_r (Nat.gcd_dvd_right (V - r) V)
   rw [hcop] at hdvd1
   exact Nat.eq_one_of_dvd_one hdvd1
 
