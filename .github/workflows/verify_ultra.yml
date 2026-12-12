@@ -1,0 +1,37 @@
+name: Verify La Machine Ultra-Scale C99/OpenMP & Lean 4 Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  verify-ultra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lean 4 Toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TOOLCHAIN=$(cat lean-toolchain | tr -d '[:space:]')
+          gh release download -R leanprover/elan -p "*x86_64-unknown-linux-gnu.tar.gz"
+          tar -xzf elan-x86_64-unknown-linux-gnu.tar.gz
+          ./elan-init -y --default-toolchain "$TOOLCHAIN"
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Compile and Run All 3 Ultra-Scale C99/OpenMP Kernels
+        run: |
+          gcc -O3 -Wall -Wextra -fopenmp src/primorial_v5_4096bit_bench.c -o bench_v5
+          ./bench_v5
+
+          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/robin_ca_tower_1e6_primes.c -o robin_ca -lm
+          ./robin_ca
+
+          gcc -O3 -Wall -Wextra -fopenmp src/goldbach_error_openmp_1e9.c -o goldbach_1e8 -lm
+          ./goldbach_1e8
+
+      - name: Formally Verify All Generated Lean 4 Certificates
+        run: lake build
